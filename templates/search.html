@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% set title = "Search | Layered Vector Search" %}
+
+{% block content %}
+  <div class="card" style="margin-bottom: 16px;">
+    <h1>Search By Query</h1>
+    <p class="meta">Search with natural text. The system interprets your query, then combines semantic and structured matching.</p>
+    <div class="doc-grid" style="margin-top: 12px;">
+      <section class="doc-card">
+        <h3>How Query Search Works</h3>
+        <ol class="doc-list">
+          <li>Parse query into <code>category</code> and <code>attributes</code>.</li>
+          <li>Embed query text for semantic comparison.</li>
+          <li>Score each candidate item.</li>
+          <li>Sort by total score and return top matches.</li>
+        </ol>
+      </section>
+      <section class="doc-card">
+        <h3>Score Formula</h3>
+        <p><code>total = 0.75 * semantic + 0.25 * attribute + category_bonus</code></p>
+        <ul class="doc-list">
+          <li><code>semantic</code>: vector similarity.</li>
+          <li><code>attribute</code>: field-level value similarity.</li>
+          <li><code>category_bonus</code>: +0.10 match, -0.10 mismatch.</li>
+        </ul>
+      </section>
+      <section class="doc-card">
+        <h3>Tips For Better Results</h3>
+        <ul class="doc-list">
+          <li>Include category hints (for example <code>Audi A3</code>, <code>drill</code>).</li>
+          <li>Include key numeric specs (<code>220 HP</code>, <code>900W</code>).</li>
+          <li>Use distinguishing details (<code>automatic</code>, <code>manual</code>).</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <form class="card" action="{{ url_for('search_page') }}" method="post">
+    <h2>Run Query</h2>
+    <label for="query">Query</label>
+    <input id="query" name="query" type="text" value="{{ query }}" placeholder="e.g. Audi A3 2020 automatic 220 HP">
+    <button type="submit">Run Search</button>
+  </form>
+
+  {% if query_context %}
+  <div class="card" style="margin-top: 16px;">
+    <h2>Query Interpretation</h2>
+    <div class="meta">Category: <code>{{ query_context.category or 'n/a' }}</code></div>
+    <div class="meta">Attributes:</div>
+    <pre>{{ query_context.attributes | tojson(indent=2) }}</pre>
+  </div>
+  {% endif %}
+
+  <div class="card" style="margin-top: 16px;">
+    <h2>Results</h2>
+    {% if results %}
+      {% for result in results %}
+        <div class="result">
+          <strong>{{ result.item.title }}</strong>
+          <div class="meta">Category: <code>{{ result.item.category }}</code></div>
+          <div class="meta">
+            total={{ '%.3f'|format(result.total_score) }},
+            semantic={{ '%.3f'|format(result.semantic_score) }},
+            attribute={{ '%.3f'|format(result.attribute_score) }},
+            category_bonus={{ '%.3f'|format(result.category_score) }}
+          </div>
+          <div>{{ result.item.description }}</div>
+          <pre>{{ result.item.attributes | tojson(indent=2) }}</pre>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">No results yet.</p>
+    {% endif %}
+  </div>
+{% endblock %}

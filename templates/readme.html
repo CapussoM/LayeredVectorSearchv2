@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set title = "README | Layered Vector Search" %}
+
+{% block content %}
+  <div class="card">
+    <h1>Project README</h1>
+    <p class="meta">Live view of the repository README file. This page refreshes from disk on each load.</p>
+    {% if readme_text %}
+      <pre>{{ readme_text }}</pre>
+    {% else %}
+      <p class="empty">README content is not available.</p>
+    {% endif %}
+  </div>
+{% endblock %}

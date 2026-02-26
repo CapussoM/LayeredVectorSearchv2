@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% set title = "Ingest | Layered Vector Search" %}
+
+{% block content %}
+  <div class="card" style="margin-bottom: 16px;">
+    <h1>Ingest Data</h1>
+    <p class="meta">Add example data or ingest a new item from text/PDF. Parsed output is visible in the Stored Items page.</p>
+    <div class="doc-grid" style="margin: 12px 0 10px;">
+      <section class="doc-card">
+        <h3>What This Page Does</h3>
+        <p>Creates new stored items by parsing raw text or OCR-extracted PDF text into structured fields.</p>
+      </section>
+      <section class="doc-card">
+        <h3>Processing Pipeline</h3>
+        <ol class="doc-list">
+          <li>Extract raw text (direct text or PDF + OCR fallback).</li>
+          <li>Infer <code>category</code>, <code>title</code>, and <code>attributes</code>.</li>
+          <li>Normalize attribute names with schema memory.</li>
+          <li>Generate a short description.</li>
+          <li>Create embedding and store everything locally.</li>
+        </ol>
+      </section>
+      <section class="doc-card">
+        <h3>How To Start Quickly</h3>
+        <ol class="doc-list">
+          <li>Click <code>Seed Example Items</code>.</li>
+          <li>Add one custom item with <code>Ingest Text</code>.</li>
+          <li>Open <code>Stored Items</code> to inspect parsing quality.</li>
+        </ol>
+      </section>
+    </div>
+    <form action="{{ url_for('seed_examples') }}" method="post">
+      <button class="secondary" type="submit">Seed Example Items</button>
+    </form>
+  </div>
+
+  <div class="grid">
+    <form class="card" action="{{ url_for('ingest_text') }}" method="post">
+      <h2>Ingest Text</h2>
+      <p class="meta">Use this for quick tests. Paste one item description containing specs and identifying details.</p>
+      <label for="text_input">Item description</label>
+      <textarea id="text_input" name="text_input" placeholder="Paste item text here..."></textarea>
+      <label for="category_hint">Optional category hint</label>
+      <input id="category_hint" name="category_hint" type="text" placeholder="vehicle, power_tool, stationery...">
+      <button type="submit">Parse + Store Text</button>
+    </form>
+
+    <form class="card" action="{{ url_for('ingest_pdf') }}" method="post" enctype="multipart/form-data">
+      <h2>Ingest PDF</h2>
+      <p class="meta">Use this when item data is in documents. OCR is applied if the PDF has little/no embedded text.</p>
+      <label for="pdf_file">Upload PDF</label>
+      <input id="pdf_file" name="pdf_file" type="file" accept="application/pdf">
+      <label for="category_hint_pdf">Optional category hint</label>
+      <input id="category_hint_pdf" name="category_hint_pdf" type="text" placeholder="vehicle, power_tool, stationery...">
+      <button type="submit">Parse + Store PDF</button>
+    </form>
+  </div>
+{% endblock %}

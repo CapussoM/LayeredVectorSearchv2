@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% set title = "Stored Items | Layered Vector Search" %}
+
+{% block content %}
+  <div class="card">
+    <h1>Stored Items</h1>
+    <p class="meta">Inspect exactly how parsing was saved. Delete any item or run item-to-item similarity.</p>
+    <form action="{{ url_for('delete_all_items') }}" method="post" onsubmit="return confirm('Delete ALL stored items? This cannot be undone.');" style="margin: 10px 0 14px;">
+      <button class="danger" type="submit">Delete All Items</button>
+    </form>
+    <div class="doc-grid" style="margin-top: 12px;">
+      <section class="doc-card">
+        <h3>What You Are Seeing</h3>
+        <ul class="doc-list">
+          <li><code>category</code>: normalized group used for comparisons.</li>
+          <li><code>attributes</code>: canonical fields stored for matching.</li>
+          <li><code>raw_text</code>: original source before structuring.</li>
+          <li><code>embedding preview</code>: first dimensions of vector representation.</li>
+        </ul>
+      </section>
+      <section class="doc-card">
+        <h3>Actions</h3>
+        <ul class="doc-list">
+          <li><code>Find Similar</code>: compare this item against all others.</li>
+          <li><code>Delete</code>: remove this item from vector storage.</li>
+          <li><code>Delete Category</code>: remove all items and schema memory for one type.</li>
+        </ul>
+      </section>
+      <section class="doc-card">
+        <h3>Validation Workflow</h3>
+        <ol class="doc-list">
+          <li>Ingest one new item.</li>
+          <li>Check if attributes are correctly extracted and normalized.</li>
+          <li>Run similarity and verify expected nearest items.</li>
+        </ol>
+      </section>
+    </div>
+
+    <h2 style="margin-top: 18px;">Category Management & Attribute Catalog</h2>
+    <p class="meta">Per category you can delete all items for that type and remove its stored attribute schema.</p>
+    {% if category_list %}
+      {% for category in category_list %}
+        <div class="result">
+          <div class="item-head">
+            <strong>{{ category }}</strong>
+            <form class="inline" action="{{ url_for('delete_category') }}" method="post" onsubmit="return confirm('Delete category {{ category }} and all its stored items?');">
+              <input type="hidden" name="category" value="{{ category }}">
+              <button class="danger" type="submit">Delete Category</button>
+            </form>
+          </div>
+          <div class="meta">stored items in category: <code>{{ category_counts.get(category, 0) }}</code></div>
+          <div class="meta">known attributes:</div>
+          <pre>{{ attribute_catalog.get(category, []) | tojson(indent=2) }}</pre>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">No categories discovered yet.</p>
+    {% endif %}
+
+    {% if stored_items %}
+      {% for item in stored_items %}
+        <div class="result">
+          <div class="item-head">
+            <strong>{{ item.title }}</strong>
+            <div class="actions">
+              <a href="{{ url_for('similarity_page', item_id=item.item_id) }}">Find Similar</a>
+              <form class="inline" action="{{ url_for('delete_item', item_id=item.item_id) }}" method="post" onsubmit="return confirm('Delete this item?');">
+                <button class="danger" type="submit">Delete</button>
+              </form>
+            </div>
+          </div>
+          <div class="meta">id: <code>{{ item.item_id }}</code></div>
+          <div class="meta">created: <code>{{ item.created_at }}</code></div>
+          <div class="meta">category: <code>{{ item.category }}</code></div>
+          <div class="meta">description:</div>
+          <pre>{{ item.description }}</pre>
+          <div class="meta">parsed attributes (canonical):</div>
+          <pre>{{ item.attributes | tojson(indent=2) }}</pre>
+          <div class="meta">raw source text:</div>
+          <pre>{{ item.raw_text }}</pre>
+          <div class="meta">embedding preview (first 8 dims): <code>{{ item.embedding[:8] }}</code></div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">No stored items yet. Go to Ingest and add one item first.</p>
+    {% endif %}
+  </div>
+{% endblock %}

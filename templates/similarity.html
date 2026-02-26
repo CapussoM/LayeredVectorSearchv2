@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% set title = "Similarity | Layered Vector Search" %}
+
+{% block content %}
+  <div class="card" style="margin-bottom: 16px;">
+    <h1>Similarity From Stored Item</h1>
+    <p class="meta">Use an existing stored item as the reference and retrieve the nearest other items.</p>
+    <div class="doc-grid" style="margin-top: 12px;">
+      <section class="doc-card">
+        <h3>How It Works</h3>
+        <ol class="doc-list">
+          <li>Select one source item from storage.</li>
+          <li>Use its saved embedding and attributes as query context.</li>
+          <li>Exclude the source item itself from candidate results.</li>
+          <li>Rank remaining items by layered score.</li>
+        </ol>
+      </section>
+      <section class="doc-card">
+        <h3>When To Use This Page</h3>
+        <ul class="doc-list">
+          <li>You want item-to-item comparison quality checks.</li>
+          <li>You want to verify category and attribute normalization consistency.</li>
+          <li>You want to inspect nearest neighbors after adding a new item.</li>
+        </ul>
+      </section>
+      <section class="doc-card">
+        <h3>Reading Results</h3>
+        <ul class="doc-list">
+          <li>Higher <code>semantic</code> means closer text meaning.</li>
+          <li>Higher <code>attribute</code> means closer structured specs.</li>
+          <li><code>category_bonus</code> rewards category alignment.</li>
+        </ul>
+      </section>
+      <section class="doc-card">
+        <h3>Optional Attribute Weights</h3>
+        <p>You can prioritize some attributes by passing JSON weights. Example: <code>{"horsepower_hp": 3, "transmission": 2}</code>.</p>
+      </section>
+    </div>
+  </div>
+
+  <form class="card" action="{{ url_for('similarity_page') }}" method="post">
+    <h2>Run Similarity</h2>
+    <label for="item_id">Source item</label>
+    <select id="item_id" name="item_id">
+      <option value="">Select an item...</option>
+      {% for item in stored_items %}
+        <option value="{{ item.item_id }}" {% if selected_item_id == item.item_id %}selected{% endif %}>
+          {{ item.title }} [{{ item.category }}]
+        </option>
+      {% endfor %}
+    </select>
+    <label for="attribute_weights">Attribute weights (optional JSON)</label>
+    <textarea
+      id="attribute_weights"
+      name="attribute_weights"
+      placeholder='{"horsepower_hp": 3, "transmission": 2, "year": 1}'
+      style="min-height: 100px;"
+    >{{ attribute_weights_raw }}</textarea>
+    <p class="meta">Keys are normalized to snake_case. Weight <code>1</code> is default, <code>0</code> ignores a field.</p>
+    <button type="submit">Run Similarity</button>
+  </form>
+
+  {% if source_item %}
+  <div class="card" style="margin-top: 16px;">
+    <h2>Source Item</h2>
+    <div><strong>{{ source_item.title }}</strong></div>
+    <div class="meta">category: <code>{{ source_item.category }}</code></div>
+    <pre>{{ source_item.attributes | tojson(indent=2) }}</pre>
+    {% if query_context %}
+      <div class="meta">comparison attributes:</div>
+      <pre>{{ query_context.attributes | tojson(indent=2) }}</pre>
+    {% endif %}
+    {% if attribute_weights %}
+      <div class="meta">applied attribute weights:</div>
+      <pre>{{ attribute_weights | tojson(indent=2) }}</pre>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="card" style="margin-top: 16px;">
+    <h2>Most Similar Items</h2>
+    {% if results %}
+      {% for result in results %}
+        <div class="result">
+          <strong>{{ result.item.title }}</strong>
+          <div class="meta">Category: <code>{{ result.item.category }}</code></div>
+          <div class="meta">
+            total={{ '%.3f'|format(result.total_score) }},
+            semantic={{ '%.3f'|format(result.semantic_score) }},
+            attribute={{ '%.3f'|format(result.attribute_score) }},
+            category_bonus={{ '%.3f'|format(result.category_score) }}
+          </div>
+          <div>{{ result.item.description }}</div>
+          <pre>{{ result.item.attributes | tojson(indent=2) }}</pre>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">No similarity results yet.</p>
+    {% endif %}
+  </div>
+{% endblock %}

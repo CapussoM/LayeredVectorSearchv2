@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title or 'Layered Vector Search' }}</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --panel: #ffffff;
+        --line: #d5deea;
+        --text: #1d2939;
+        --muted: #526075;
+        --accent: #0f766e;
+        --accent-soft: #d2f0ee;
+        --error: #9f1239;
+        --nav: #0b3a44;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Source Sans 3", "Segoe UI", sans-serif;
+        color: var(--text);
+        background: radial-gradient(circle at top right, #d8e7ff 0%, var(--bg) 45%);
+      }
+      .topbar {
+        background: linear-gradient(125deg, #102a43, var(--nav));
+        color: #fff;
+      }
+      .topbar .inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .brand {
+        font-weight: 800;
+        letter-spacing: 0.3px;
+      }
+      .nav {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .nav a {
+        color: #d9f2ff;
+        text-decoration: none;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-weight: 700;
+      }
+      .nav a.active {
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+      }
+      .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel);
+        padding: 16px;
+        box-shadow: 0 5px 18px rgba(9, 20, 45, 0.06);
+      }
+      .doc-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+      .doc-card {
+        border: 1px dashed #b8c7dc;
+        border-radius: 10px;
+        background: #f9fbff;
+        padding: 12px;
+      }
+      .doc-card h3 {
+        margin: 0 0 8px;
+        font-size: 1rem;
+      }
+      .doc-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.93rem;
+      }
+      .doc-list {
+        margin: 8px 0 0 18px;
+        color: var(--muted);
+        font-size: 0.93rem;
+      }
+      .doc-list li {
+        margin: 4px 0;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      }
+      h1, h2 { margin-top: 0; }
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        font-weight: 600;
+      }
+      textarea, input[type="text"], input[type="file"], select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        font: inherit;
+      }
+      textarea { min-height: 150px; resize: vertical; }
+      button {
+        margin-top: 12px;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 14px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button.secondary { background: #155e75; }
+      button.danger { background: #b42318; }
+      .flash {
+        margin-bottom: 10px;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+      }
+      .flash.error { border-color: #f3b2b2; color: var(--error); }
+      .flash.success { border-color: #9ad3cc; background: var(--accent-soft); }
+      .result {
+        border-top: 1px solid var(--line);
+        padding: 12px 0;
+      }
+      .result:first-child { border-top: 0; }
+      .meta { color: var(--muted); font-size: 0.92rem; }
+      code {
+        background: #eef2ff;
+        padding: 0 4px;
+        border-radius: 4px;
+      }
+      pre {
+        margin: 8px 0;
+        padding: 10px;
+        border-radius: 8px;
+        background: #f5f8ff;
+        border: 1px solid var(--line);
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .item-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .actions a {
+        text-decoration: none;
+        border-radius: 8px;
+        padding: 9px 12px;
+        background: #155e75;
+        color: #fff;
+        font-weight: 700;
+      }
+      .inline { display: inline; }
+      .empty { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="inner">
+        <div class="brand">Layered Vector Search</div>
+        <nav class="nav">
+          <a class="{% if active_nav == 'ingest' %}active{% endif %}" href="{{ url_for('ingest_page') }}">Ingest</a>
+          <a class="{% if active_nav == 'items' %}active{% endif %}" href="{{ url_for('items_page') }}">Stored Items</a>
+          <a class="{% if active_nav == 'search' %}active{% endif %}" href="{{ url_for('search_page') }}">Search Query</a>
+          <a class="{% if active_nav == 'similarity' %}active{% endif %}" href="{{ url_for('similarity_page') }}">Similarity</a>
+          <a class="{% if active_nav == 'readme' %}active{% endif %}" href="{{ url_for('readme_page') }}">README</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>
